@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>高尔夫专业数据系统 | 风向·球位·短杆·推杆坡度</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Roboto', sans-serif;
+        }
+        body {
+            background: #eef4f0;
+            padding: 24px 20px;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .card {
+            background: white;
+            border-radius: 32px;
+            padding: 24px 28px;
+            box-shadow: 0 8px 24px rgba(0, 30, 10, 0.08);
+            margin-bottom: 28px;
+        }
+        .title {
+            font-size: 28px;
+            font-weight: 800;
+            color: #1e4a3b;
+            text-align: center;
+        }
+        .sub {
+            text-align: center;
+            color: #4b6b5c;
+            margin-bottom: 24px;
+            font-size: 14px;
+        }
+        .progress-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .progress-stats {
+            background: #eef3ef;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .progress-bar-bg {
+            flex: 1;
+            height: 10px;
+            background: #dde4df;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #2c7a4d;
+            width: 0%;
+            transition: width 0.2s;
+        }
+        .hole-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+            border-left: 5px solid #2c7a4d;
+            padding-left: 18px;
+        }
+        .hole-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1b3b2f;
+        }
+        .par-badge {
+            background: #e6f0ea;
+            padding: 5px 14px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .field-group label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #2c5a48;
+        }
+        select, input {
+            background: #f9fbf9;
+            border: 1px solid #cbdcd3;
+            border-radius: 18px;
+            padding: 10px 14px;
+            font-size: 14px;
+            outline: none;
+        }
+        select:focus, input:focus {
+            border-color: #2c7a4d;
+            box-shadow: 0 0 0 2px rgba(44,122,77,0.2);
+        }
+        .inline-btns {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .btn-sm {
+            background: #edf3ef;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-sm.primary {
+            background: #2c7a4d;
+            color: white;
+        }
+        .btn-sm.warning {
+            background: #f4b942;
+        }
+        .btn-nav {
+            background: #e2eae5;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-nav.primary {
+            background: #2c7a4d;
+            color: white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .action-bar {
+            display: flex;
+            justify-content: space-between;
+            gap: 14px;
+            margin-top: 12px;
+        }
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .stat-card {
+            background: #f8fbf9;
+            border-radius: 24px;
+            padding: 18px;
+            border: 1px solid #dcf0e6;
+        }
+        hr {
+            margin: 24px 0;
+            border-color: #deeae3;
+        }
+        .warning-tip {
+            font-size: 12px;
+            color: #b86f2c;
+            margin-top: 12px;
+            text-align: center;
+        }
+        footer {
+            text-align: center;
+            font-size: 12px;
+            color: #6c8b7a;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+<div class="container" id="app">
+    <div class="card">
+        <div class="title">⛳ 深度高尔夫数据系统</div>
+        <div class="sub">开球风向·7种攻果岭球位·短杆细节·推杆坡度与距离</div>
+
+        <div id="setupPanel">
+            <div class="field-group" style="margin-bottom: 20px;">
+                <label>🏌️ 18洞标准杆 (英文逗号分隔)</label>
+                <input type="text" id="parInput" placeholder="例: 4,4,5,3,4,4,5,4,3,4,4,5,3,4,4,5,4,4" value="4,4,5,3,4,4,5,4,3,4,4,5,3,4,4,5,4,4">
+            </div>
+            <button class="btn-nav primary" id="startBtn" style="width:100%">🚀 开始专业逐洞记录</button>
+        </div>
+
+        <div id="holePanel" style="display: none;">
+            <div class="progress-area">
+                <span class="progress-stats" id="holeCounter">第 1 / 18 洞</span>
+                <div class="progress-bar-bg"><div class="progress-fill" id="globalProgressFill"></div></div>
+                <button id="resetAllBtn" class="btn-sm warning">⟳ 重置全部</button>
+            </div>
+            <div id="currentHoleForm"></div>
+            <div class="action-bar">
+                <button id="prevHoleBtn" class="btn-nav">◀ 上一洞</button>
+                <button id="saveNextBtn" class="btn-nav primary">保存并下一洞 ▶</button>
+            </div>
+            <div class="warning-tip">✅ 三杆洞不计开球成功率 | 救球率基于实际总杆(攻果岭杆数+推杆)与标准杆对比</div>
+        </div>
+
+        <div id="resultPanel" style="display: none;">
+            <div id="statsSummary"></div>
+            <button id="backToSetupBtn" class="btn-nav primary" style="margin-top: 24px; width:100%">📋 重新录入/修改数据</button>
+        </div>
+    </div>
+    <footer>专业版 | 风向对抗 · 7种球位分布 · 短杆距离 · 推杆坡度转化分析</footer>
+</div>
+
+<script>
+    // ------------------- 全局数据结构 -------------------
+    let holesData = [];            // 18洞详细数据
+    let parList = [];
+    let currentIdx = 0;            // 0-17
+
+    // 球位选项
+    const approachLieOptions = ["平地", "上坡", "下坡", "左斜坡", "右斜坡", "长草", "沙坑"];
+    const windOptions = ["无风", "顺风", "逆风", "左→右风", "右→左风"];
+    const windStrengthOpt = ["弱", "中", "强"];
+    const shotShapeOpt = ["直球", "左曲", "右曲"];
+    const slopeOptions = ["平坦", "左高右低", "右高左低", "上坡", "下坡"];
+    const shortPosOptions = ["果岭环/切击区", "果岭边长草", "沙坑边缘", "斜坡位", "平坦球道短草"];
+
+    // 初始化空洞数据
+    function createEmptyHole(par, idx) {
+        return {
+            holeNum: idx + 1,
+            par: par,
+            // 开球
+            driveSuccess: null,          // true/false, 三杆洞自动忽略不计入统计
+            windType: "无风",
+            windStrength: "中",
+            shotShape: "直球",
+            // 攻果岭
+            approachLie: "平地",
+            isGir: false,                // 是否标准杆上果岭
+            // 攻果岭所用杆数 (上果岭杆数, 不含推杆)
+            approachStrokes: null,       // 关键字段：例如标on时 par4=2杆, par3=1杆; 未标on用户填写
+            // 短杆细节(未标on时额外记录)
+            shortGamePos: null,
+            shortGameDist: null,
+            // 得分机会
+            hasScoreChance: false,
+            scoreSuccess: false,
+            // 推杆细节
+            puttsTotal: 0,
+            putt1Dist: null,
+            putt2Dist: null,
+            puttSlope: "平坦",
+            // 计算结果
+            totalStrokes: null,          // 该洞总杆 (approachStrokes + puttsTotal)
+            isParSaved: false            // 是否保帕（总杆 <= par）
+        };
+    }
+
+    // 根据当前洞数据刷新总杆和保帕状态
+    function updateTotalAndSavePar(hole) {
+        if (hole.approachStrokes !== null && hole.puttsTotal !== undefined) {
+            hole.totalStrokes = hole.approachStrokes + hole.puttsTotal;
+            hole.isParSaved = (hole.totalStrokes <= hole.par);
+        } else {
+            hole.totalStrokes = null;
+            hole.isParSaved = false;
+        }
+        // 如果存在得分机会且一推进洞 => scoreSuccess
+        if (hole.hasScoreChance && hole.puttsTotal === 1) {
+            hole.scoreSuccess = true;
+        } else {
+            hole.scoreSuccess = false;
+        }
+    }
+
+    // 根据标on状态自动填充approachStrokes默认值（用户可修改）
+    function autoFillApproachStrokes(hole) {
+        if (hole.isGir) {
+            // 标on情况下: par3 => 1杆上果岭, par4 => 2杆, par5 => 3杆
+            if (hole.par === 3) hole.approachStrokes = 1;
+            else if (hole.par === 4) hole.approachStrokes = 2;
+            else if (hole.par === 5) hole.approachStrokes = 3;
+        } else {
+            // 未标on: 如果用户没有填过，置空让用户手动输入
+            if (hole.approachStrokes === null) hole.approachStrokes = null;
+        }
+        updateTotalAndSavePar(hole);
+    }
+
+    // 渲染当前洞表单 (完整版, 包含攻果岭杆数输入、短杆细节)
+    function renderCurrentHole() {
+        if (!holesData.length || currentIdx >= holesData.length) return;
+        const hole = holesData[currentIdx];
+        const isPar3 = (hole.par === 3);
+        
+        let html = `
+            <div class="hole-header">
+                <div class="hole-title">第 ${currentIdx+1} 洞 · Par ${hole.par}</div>
+                <div class="par-badge">${isPar3 ? "三杆洞 (不计开球率)" : "四/五杆洞"}</div>
+            </div>
+            <div class="form-grid">
+                <!-- 开球区块 (三杆洞禁用开球选项) -->
+                <div class="field-group">
+                    <label>🏑 开球是否成功 (球道/安全)</label>
+                    <div class="inline-btns" id="driveBtnGroup">
+                        <button type="button" class="btn-sm ${hole.driveSuccess === true ? 'primary' : ''}" ${isPar3 ? 'disabled style="opacity:0.5"' : ''} id="driveYesBtn">✅ 成功</button>
+                        <button type="button" class="btn-sm ${hole.driveSuccess === false ? 'primary' : ''}" ${isPar3 ? 'disabled style="opacity:0.5"' : ''} id="driveNoBtn">❌ 失败/罚杆</button>
+                    </div>
+                    ${isPar3 ? '<span style="font-size:12px; color:#8ba08f;">三杆洞不记录开球成功率</span>' : ''}
+                </div>
+                <div class="field-group">
+                    <label>🌬️ 风向</label>
+                    <select id="windSelect">${windOptions.map(w => `<option ${hole.windType === w ? 'selected' : ''}>${w}</option>`).join('')}</select>
+                </div>
+                <div class="field-group">
+                    <label>💨 风力</label>
+                    <select id="windStrengthSelect">${windStrengthOpt.map(s => `<option ${hole.windStrength === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+                </div>
+                <div class="field-group">
+                    <label>🎯 球路</label>
+                    <select id="shotShapeSelect">${shotShapeOpt.map(s => `<option ${hole.shotShape === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+                </div>
+                <div class="field-group">
+                    <label>⛳ 攻果岭球位 (7种)</label>
+                    <select id="approachLieSelect">${approachLieOptions.map(l => `<option ${hole.approachLie === l ? 'selected' : ''}>${l}</option>`).join('')}</select>
+                </div>
+                <div class="field-group">
+                    <label>🏌️ 是否标准杆上果岭 (GIR)</label>
+                    <div class="inline-btns">
+                        <button type="button" class="btn-sm ${hole.isGir === true ? 'primary' : ''}" id="girYesBtn">✅ 是</button>
+                        <button type="button" class="btn-sm ${hole.isGir === false ? 'primary' : ''}" id="girNoBtn">❌ 否</button>
+                    </div>
+                </div>
+        `;
+
+        // 攻果岭杆数 (上果岭前所用杆数)
+        html += `
+            <div class="field-group">
+                <label>🏌️‍♂️ 攻果岭杆数 (上果岭前杆数,不含推杆)</label>
+                <input type="number" id="approachStrokesInput" min="1" max="10" step="1" value="${hole.approachStrokes !== null ? hole.approachStrokes : ''}" placeholder="例: 标on时par4为2杆">
+                <span style="font-size:11px; color:#4a7c59;">*未标on时请手动填写，系统将自动计算总杆</span>
+            </div>
+        `;
+
+        // 短杆区域 (未标on时显示额外位置+距离)
+        if (!hole.isGir) {
+            html += `
+                <div class="field-group">
+                    <label>🪶 短杆处理位置 (果岭边)</label>
+                    <select id="shortPosSelect">
+                        <option value="" ${!hole.shortGamePos ? 'selected' : ''}>-- 未记录 --</option>
+                        ${shortPosOptions.map(p => `<option value="${p}" ${hole.shortGamePos === p ? 'selected' : ''}>${p}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label>📏 短杆距离旗杆 (码)</label>
+                    <input type="number" id="shortDistInput" step="0.5" value="${hole.shortGameDist !== null ? hole.shortGameDist : ''}" placeholder="距离旗杆码数">
+                </div>
+            `;
+        } else {
+            html += `<input type="hidden" id="shortPosSelect"><input type="hidden" id="shortDistInput">`;
+        }
+
+        // 得分机会 + 推杆细节
+        html += `
+                <div class="field-group">
+                    <label>🎯 是否6码内得分机会 (小鸟/老鹰推)</label>
+                    <div class="inline-btns">
+                        <button type="button" class="btn-sm ${hole.hasScoreChance === true ? 'primary' : ''}" id="chanceYesBtn">✅ 有机会</button>
+                        <button type="button" class="btn-sm ${hole.hasScoreChance === false ? 'primary' : ''}" id="chanceNoBtn">❌ 无</button>
+                    </div>
+                </div>
+                <div class="field-group">
+                    <label>⛳ 推杆总数</label>
+                    <input type="number" id="puttsTotalInput" min="0" max="10" value="${hole.puttsTotal}" placeholder="推杆数">
+                </div>
+                <div class="field-group">
+                    <label>📏 第一推距离 (码)</label>
+                    <input type="number" step="0.5" id="putt1Dist" value="${hole.putt1Dist !== null ? hole.putt1Dist : ''}" placeholder="第一推码数">
+                </div>
+                <div class="field-group">
+                    <label>📏 第二推距离 (码, 无则填0)</label>
+                    <input type="number" step="0.5" id="putt2Dist" value="${hole.putt2Dist !== null ? hole.putt2Dist : ''}" placeholder="第二推码数">
+                </div>
+                <div class="field-group">
+                    <label>⛰️ 推杆坡度</label>
+                    <select id="puttSlopeSelect">${slopeOptions.map(s => `<option ${hole.puttSlope === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+                </div>
+            </div>
+        `;
+
+        document.getElementById("currentHoleForm").innerHTML = html;
+
+        // ----- 绑定实时事件，保持数据同步 -----
+        // 开球 (三杆洞按钮disabled但事件依然存在但不影响统计)
+        const driveYes = document.getElementById("driveYesBtn");
+        const driveNo = document.getElementById("driveNoBtn");
+        if (driveYes) driveYes.onclick = () => { if (hole.par !== 3) hole.driveSuccess = true; renderCurrentHole(); };
+        if (driveNo) driveNo.onclick = () => { if (hole.par !== 3) hole.driveSuccess = false; renderCurrentHole(); };
+        
+        document.getElementById("girYesBtn")?.addEventListener("click", () => {
+            hole.isGir = true;
+            autoFillApproachStrokes(hole);
+            renderCurrentHole();
+        });
+        document.getElementById("girNoBtn")?.addEventListener("click", () => {
+            hole.isGir = false;
+            if (hole.approachStrokes === null) hole.approachStrokes = null;
+            renderCurrentHole();
+        });
+        document.getElementById("chanceYesBtn")?.addEventListener("click", () => { hole.hasScoreChance = true; updateTotalAndSavePar(hole); renderCurrentHole(); });
+        document.getElementById("chanceNoBtn")?.addEventListener("click", () => { hole.hasScoreChance = false; hole.scoreSuccess = false; updateTotalAndSavePar(hole); renderCurrentHole(); });
+        
+        // 基本下拉监听
+        const windSel = document.getElementById("windSelect");
+        if (windSel) windSel.onchange = (e) => { hole.windType = e.target.value; };
+        const windStr = document.getElementById("windStrengthSelect");
+        if (windStr) windStr.onchange = (e) => { hole.windStrength = e.target.value; };
+        const shapeSel = document.getElementById("shotShapeSelect");
+        if (shapeSel) shapeSel.onchange = (e) => { hole.shotShape = e.target.value; };
+        const approachSel = document.getElementById("approachLieSelect");
+        if (approachSel) approachSel.onchange = (e) => { hole.approachLie = e.target.value; };
+        
+        // 攻果岭杆数输入
+        const approachInput = document.getElementById("approachStrokesInput");
+        if (approachInput) {
+            approachInput.oninput = (e) => {
+                let val = parseInt(e.target.value);
+                if (!isNaN(val) && val > 0) hole.approachStrokes = val;
+                else hole.approachStrokes = null;
+                updateTotalAndSavePar(hole);
+            };
+        }
+        
+        // 短杆区域
+        if (!hole.isGir) {
+            const shortPos = document.getElementById("shortPosSelect");
+            if (shortPos) shortPos.onchange = (e) => { hole.shortGamePos = e.target.value || null; };
+            const shortDist = document.getElementById("shortDistInput");
+            if (shortDist) shortDist.oninput = (e) => { hole.shortGameDist = e.target.value ? parseFloat(e.target.value) : null; };
+        }
+        
+        const puttTotal = document.getElementById("puttsTotalInput");
+        if (puttTotal) puttTotal.oninput = (e) => { 
+            hole.puttsTotal = parseInt(e.target.value) || 0;
+            updateTotalAndSavePar(hole);
+        };
+        const putt1 = document.getElementById("putt1Dist");
+        if (putt1) putt1.oninput = (e) => { hole.putt1Dist = e.target.value ? parseFloat(e.target.value) : null; };
+        const putt2 = document.getElementById("putt2Dist");
+        if (putt2) putt2.oninput = (e) => { hole.putt2Dist = e.target.value ? parseFloat(e.target.value) : null; };
+        const slopeSelDom = document.getElementById("puttSlopeSelect");
+        if (slopeSelDom) slopeSelDom.onchange = (e) => { hole.puttSlope = e.target.value; };
+    }
+
+    // 保存当前表单所有数据
+    function syncCurrentHole() {
+        if (!holesData[currentIdx]) return;
+        const hole = holesData[currentIdx];
+        // 额外同步输入框以防遗漏
+        const approachInput = document.getElementById("approachStrokesInput");
+        if (approachInput) {
+            let val = parseInt(approachInput.value);
+            if (!isNaN(val) && val > 0) hole.approachStrokes = val;
+            else if (approachInput.value === "" && !hole.isGir) hole.approachStrokes = null;
+        }
+        const puttTotal = document.getElementById("puttsTotalInput");
+        if (puttTotal) hole.puttsTotal = parseInt(puttTotal.value) || 0;
+        const putt1Dom = document.getElementById("putt1Dist");
+        if (putt1Dom) hole.putt1Dist = putt1Dom.value ? parseFloat(putt1Dom.value) : null;
+        const putt2Dom = document.getElementById("putt2Dist");
+        if (putt2Dom) hole.putt2Dist = putt2Dom.value ? parseFloat(putt2Dom.value) : null;
+        if (!hole.isGir) {
+            const shortPosDom = document.getElementById("shortPosSelect");
+            if (shortPosDom) hole.shortGamePos = shortPosDom.value || null;
+            const shortDistDom = document.getElementById("shortDistInput");
+            if (shortDistDom) hole.shortGameDist = shortDistDom.value ? parseFloat(shortDistDom.value) : null;
+        }
+        // 更新总杆和保帕
+        updateTotalAndSavePar(hole);
+    }
+
+    // 高级统计报告（精准救球率、开球成功率排除三杆洞）
+    function computeAdvancedStats() {
+        let driveSuccessCount = 0, driveTotalCount = 0;     // 只统计四/五杆洞
+        let totalGir = 0;
+        let totalPutts = 0;
+        let totalScoreChance = 0, totalScoreSuccess = 0;
+        let saveParCount = 0, notGirCount = 0;              // 救球: 未标on且保帕
+        let approachLieMap = { "平地":0, "上坡":0, "下坡":0, "左斜坡":0, "右斜坡":0, "长草":0, "沙坑":0 };
+        let shortStats = { totalDist:0, count:0 };
+        let windEffect = { "无风":{suc:0,tot:0}, "顺风":{suc:0,tot:0}, "逆风":{suc:0,tot:0}, "左→右风":{suc:0,tot:0}, "右→左风":{suc:0,tot:0} };
+        let slopePutt = { "平坦":{sum:0,cnt:0}, "左高右低":{sum:0,cnt:0}, "右高左低":{sum:0,cnt:0}, "上坡":{sum:0,cnt:0}, "下坡":{sum:0,cnt:0} };
+        let fightScenarios = [];
+
+        for (let h of holesData) {
+            // 开球成功率 (四/五杆洞)
+            if (h.par !== 3 && h.driveSuccess !== null) {
+                driveTotalCount++;
+                if (h.driveSuccess) driveSuccessCount++;
+            }
+            if (h.isGir) totalGir++;
+            totalPutts += h.puttsTotal;
+            if (h.hasScoreChance) totalScoreChance++;
+            if (h.scoreSuccess) totalScoreSuccess++;
+            
+            // 球位分布
+            if (approachLieMap.hasOwnProperty(h.approachLie)) approachLieMap[h.approachLie]++;
+            // 短杆平均距离
+            if (!h.isGir && h.shortGameDist && h.shortGameDist > 0) {
+                shortStats.totalDist += h.shortGameDist;
+                shortStats.count++;
+            }
+            // 风向影响
+            if (h.driveSuccess !== null && windEffect[h.windType]) {
+                windEffect[h.windType].tot++;
+                if (h.driveSuccess) windEffect[h.windType].suc++;
+            }
+            // 坡度推杆
+            if (h.puttsTotal > 0 && slopePutt[h.puttSlope]) {
+                slopePutt[h.puttSlope].sum += h.puttsTotal;
+                slopePutt[h.puttSlope].cnt++;
+            }
+            // 救球统计: 未标准杆上果岭 且 总杆 ≤ par
+            if (!h.isGir && h.totalStrokes !== null && h.totalStrokes <= h.par) {
+                saveParCount++;
+            }
+            if (!h.isGir) notGirCount++;
+            
+            // 风向+球路冲突分析
+            if ((h.windType === "右→左风" && h.shotShape === "左曲") || (h.windType === "左→右风" && h.shotShape === "右曲")) {
+                fightScenarios.push(`第${h.holeNum}洞: ${h.windType}+${h.shotShape} | 开球${h.driveSuccess === true ? '成功' : (h.driveSuccess===false?'失败':'未录')}`);
+            }
+        }
+        const drivePercent = driveTotalCount ? (driveSuccessCount/driveTotalCount*100).toFixed(1) : 0;
+        const girPercent = (totalGir/18*100).toFixed(1);
+        const scorePercent = totalScoreChance ? (totalScoreSuccess/totalScoreChance*100).toFixed(1) : 0;
+        const savePercent = notGirCount ? (saveParCount/notGirCount*100).toFixed(1) : 100;
+        
+        // 构建报告
+        return `
+            <div style="font-size:22px; font-weight:800; margin-bottom:12px;">📊 深度数据报告</div>
+            <div class="stat-grid">
+                <div class="stat-card"><strong>🏆 开球成功率</strong><br>${driveSuccessCount}/${driveTotalCount} (${drivePercent}%)<br><span style="font-size:12px;">*仅统计四/五杆洞</span></div>
+                <div class="stat-card"><strong>🎯 GIR (标on率)</strong><br>${totalGir}/18 (${girPercent}%)</div>
+                <div class="stat-card"><strong>🛡️ 救球率 (未标on保帕)</strong><br>${saveParCount}/${notGirCount} (${savePercent}%)<br><span style="font-size:12px;">基于实际总杆</span></div>
+                <div class="stat-card"><strong>⛳ 总推杆数</strong><br>${totalPutts} 推 | 平均 ${(totalPutts/18).toFixed(1)}</div>
+                <div class="stat-card"><strong>🎲 得分转化率</strong><br>${totalScoreSuccess}/${totalScoreChance} (${scorePercent}%)</div>
+            </div>
+            <hr>
+            <div class="stat-grid">
+                <div class="stat-card"><strong>🏞️ 攻果岭球位分布</strong><br>${Object.entries(approachLieMap).map(([k,v])=>`${k}:${v}`).join(' · ')}</div>
+                <div class="stat-card"><strong>📏 短杆平均距离</strong><br>${shortStats.count ? (shortStats.totalDist/shortStats.count).toFixed(1) : '—'} 码 (样本${shortStats.count})</div>
+            </div>
+            <div class="stat-grid">
+                <div class="stat-card"><strong>🌬️ 风向开球成功率</strong><br>${Object.entries(windEffect).map(([w,d])=>`${w}: ${d.tot?((d.suc/d.tot*100).toFixed(0)):0}% (${d.suc}/${d.tot})`).join('<br>')}</div>
+                <div class="stat-card"><strong>⛰️ 坡度平均推杆</strong><br>${Object.entries(slopePutt).map(([s,st])=> st.cnt ? `${s}:${(st.sum/st.cnt).toFixed(1)}推` : '').filter(t=>t).join(' · ') || '暂无数据'}</div>
+            </div>
+            ${fightScenarios.length ? `<div class="stat-card"><strong>⚠️ 风/球路冲突洞 (左曲遇右→左风最危险)</strong><br>${fightScenarios.slice(0,6).join(' ; ')}${fightScenarios.length>6?'...':''}</div>` : ''}
+            <div class="stat-card"><strong>💡 训练方向建议</strong><br>• 针对高频失败球位加强专项练习<br>• 坡度推杆表现差时强化果岭阅读<br>• 冲突风向下调整弹道或选杆策略</div>
+        `;
+    }
+
+    function showResultPanel() {
+        document.getElementById("holePanel").style.display = "none";
+        document.getElementById("setupPanel").style.display = "none";
+        document.getElementById("resultPanel").style.display = "block";
+        document.getElementById("statsSummary").innerHTML = computeAdvancedStats();
+    }
+
+    function updateProgressUI() {
+        const filled = ((currentIdx+1)/18)*100;
+        document.getElementById("globalProgressFill").style.width = filled + "%";
+        document.getElementById("holeCounter").innerText = `第 ${currentIdx+1} / 18 洞`;
+    }
+
+    function saveAndNext() {
+        if (currentIdx >= holesData.length) return;
+        syncCurrentHole();
+        if (currentIdx === 17) {
+            syncCurrentHole();
+            showResultPanel();
+        } else {
+            currentIdx++;
+            renderCurrentHole();
+            updateProgressUI();
+        }
+    }
+
+    function prevHole() {
+        if (currentIdx > 0) {
+            syncCurrentHole();
+            currentIdx--;
+            renderCurrentHole();
+            updateProgressUI();
+        } else alert("已在第一洞");
+    }
+
+    function resetAll() {
+        if (confirm("重置所有数据，当前进度将丢失。确定吗？")) {
+            initSystem(parList);
+            currentIdx = 0;
+            renderCurrentHole();
+            updateProgressUI();
+            document.getElementById("holePanel").style.display = "block";
+            document.getElementById("setupPanel").style.display = "none";
+            document.getElementById("resultPanel").style.display = "none";
+        }
+    }
+
+    function initSystem(parArray) {
+        parList = [...parArray];
+        holesData = [];
+        for (let i = 0; i < 18; i++) {
+            let hole = createEmptyHole(parList[i], i);
+            if (hole.par === 3) {
+                // 三杆洞默认标on场景, 攻果岭杆数=1
+                hole.isGir = true;
+                autoFillApproachStrokes(hole);
+            } else {
+                autoFillApproachStrokes(hole);
+            }
+            holesData.push(hole);
+        }
+        currentIdx = 0;
+    }
+
+    // 启动事件
+    document.getElementById("startBtn").addEventListener("click", () => {
+        let raw = document.getElementById("parInput").value;
+        let pars = raw.replace(/，/g,",").split(",").map(Number);
+        if (pars.length !== 18 || pars.some(isNaN)) {
+            alert("请输入18个标准杆，英文逗号分隔，例如: 4,4,5,3,4,4,5,4,3,4,4,5,3,4,4,5,4,4");
+            return;
+        }
+        initSystem(pars);
+        document.getElementById("setupPanel").style.display = "none";
+        document.getElementById("holePanel").style.display = "block";
+        document.getElementById("resultPanel").style.display = "none";
+        renderCurrentHole();
+        updateProgressUI();
+    });
+    document.getElementById("resetAllBtn")?.addEventListener("click", resetAll);
+    document.getElementById("saveNextBtn")?.addEventListener("click", saveAndNext);
+    document.getElementById("prevHoleBtn")?.addEventListener("click", prevHole);
+    document.getElementById("backToSetupBtn")?.addEventListener("click", () => {
+        document.getElementById("resultPanel").style.display = "none";
+        document.getElementById("setupPanel").style.display = "block";
+        document.getElementById("holePanel").style.display = "none";
+    });
+</script>
+</body>
+</html>
